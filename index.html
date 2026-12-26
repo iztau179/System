@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050811">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="A levelling workout tracker built on sustainable daily habits.">
+<title>System: Daily Quest</title>
+<style>
+:root{
+  --bg:#050811; --panel:#0a1324; --panel2:#0f1c34; --line:#1c3761; --line2:#2f63ad;
+  --blue:#3d9dff; --ice:#dcecff; --muted:#8ba6cb; --cyan:#6fe6ff;
+  --red:#ff6079; --amber:#ffb955;
+  --nav:64px; --sab:env(safe-area-inset-bottom,0px); --sat:env(safe-area-inset-top,0px);
+  --cond:"Roboto Condensed","sans-serif-condensed","Arial Narrow",Roboto,system-ui,sans-serif;
+  --body:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;overscroll-behavior-y:contain;scroll-behavior:smooth}
+body{background:radial-gradient(120% 380px at 50% -80px,#0d2750 0,transparent 100%) no-repeat,var(--bg);
+  color:var(--ice);font:400 16px/1.45 var(--body);min-height:100vh;min-height:100dvh;overflow-x:hidden;
+  overflow-x:clip;touch-action:manipulation}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{max-width:480px;margin:0 auto;padding:calc(16px + var(--sat)) 16px calc(var(--nav) + var(--sab) + 28px)}
+h1,h2,h3{font-family:var(--cond);font-weight:700;line-height:1.15;text-wrap:balance}
+h1{font-size:28px}
+h2{font-size:20px;margin:28px 0 10px}
+p{text-wrap:pretty}
+.sub{color:var(--muted);font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+.head>div{min-width:0}
+
+/* System window: a thin frame with bright corner brackets */
+.win{position:relative;background:linear-gradient(180deg,rgba(18,38,72,.72),rgba(8,16,31,.9));border:1px solid var(--line);padding:16px}
+.win::before,.win::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--blue);pointer-events:none}
+.win::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.win::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.win+.win{margin-top:12px}
+.win.bad{border-color:#6b2638;background:linear-gradient(180deg,rgba(74,18,36,.6),rgba(24,8,16,.9))}
+.win.bad::before,.win.bad::after{border-color:var(--red)}
+.win.warn{border-color:#69501f}
+.win.warn::before,.win.warn::after{border-color:var(--amber)}
+
+/* Status */
+.hero{display:grid;grid-template-columns:116px 1fr;gap:16px;align-items:center}
+.emblem{width:116px;height:116px;filter:drop-shadow(0 0 12px rgba(61,157,255,.55))}
+.emblem text{font-family:var(--cond);font-weight:700;fill:#fff}
+.lvl{font:700 60px/0.95 var(--cond);color:#fff;text-shadow:0 0 22px rgba(61,157,255,.85)}
+.lvl small{font-size:18px;font-weight:400;color:var(--muted);text-shadow:none;margin-right:8px}
+.name{font:700 18px/1.2 var(--cond);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:10px;background:#071022;border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(var(--v,0));
+  background:linear-gradient(90deg,#1c62cf,var(--cyan));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.xp{margin-top:16px}.xp .row{margin-bottom:6px;font-size:14px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.duo .win{margin:0;padding:14px}
+.big{font:700 34px/1.1 var(--cond);color:#fff}
+.big small{font-size:15px;font-weight:400;color:var(--muted)}
+.fat{position:relative;margin-top:8px}
+.fat .bar{height:12px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px);mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px)}
+.fat.mid .bar i{background:linear-gradient(90deg,#1c62cf,var(--amber))}
+.fat.high .bar i{background:linear-gradient(90deg,var(--amber),var(--red))}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+.stat{background:var(--panel);padding:12px;display:flex;align-items:center;justify-content:space-between;min-height:76px;gap:6px}
+.stat b{font:700 15px/1 var(--cond);color:var(--blue)}
+.stat .v{font:700 30px/1.1 var(--cond);color:#fff}
+.stat .d{font-size:12px;color:var(--muted)}
+.pips{display:flex;gap:3px;margin-top:5px}.pips i{width:12px;height:3px;background:#1a3052}.pips i.on{background:var(--cyan)}
+.plus{width:48px;height:48px;flex:none;border:1px solid var(--blue);color:#fff;font:700 24px/1 var(--cond);background:#123566}
+.plus:active{background:var(--blue)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal span{text-align:center;font-size:12px;color:var(--muted)}
+.cal i{height:28px;border:1px solid #14284a;display:grid;place-items:center;font:700 13px/1 var(--cond);font-style:normal;color:#5672a0}
+.cal i.train{background:#1d63cc;border-color:#4a9bff;color:#fff}
+.cal i.rest{background:#0d3d50;border-color:#2c8ca8;color:var(--cyan)}
+.cal i.held{background:#10213f;border-color:#2b4a7c;color:var(--muted)}
+.cal i.miss{background:#36121f;border-color:#7b2a3f;color:var(--red)}
+.cal i.now{box-shadow:0 0 0 2px var(--ice)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:13px;color:var(--muted)}
+.key b{font-family:var(--cond);color:var(--ice)}
+
+/* Quests */
+.tog{display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;text-align:left;min-height:60px}
+.tog strong{display:block;font:700 17px/1.25 var(--cond)}
+.tog .sub{display:block}
+.sw{flex:none;width:54px;height:30px;border:1px solid var(--line2);background:#071022;position:relative;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;background:var(--muted);transition:transform .2s,background .2s}
+[aria-checked=true] .sw{background:#15519f;border-color:var(--cyan)}
+[aria-checked=true] .sw::after{transform:translateX(24px);background:#fff}
+.tog[disabled]{opacity:.55}
+.list{border:1px solid var(--line);background:var(--panel);margin-top:12px}
+.q{position:relative;display:flex;align-items:stretch;min-height:76px;border-top:1px solid #15294a}
+.q:first-child{border-top:0}
+.q .main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px}
+.q .main:active{background:#10264a}
+.q .txt{flex:1;min-width:0}
+.q .txt b{display:block;font:700 18px/1.2 var(--cond);overflow-wrap:anywhere}
+.q .goal{font:700 21px/1 var(--cond);color:var(--cyan);white-space:nowrap}
+.q .goal small{font-size:14px;font-weight:400;color:var(--muted)}
+.box{flex:none;width:32px;height:32px;border:2px solid var(--line2);display:grid;place-items:center}
+.box svg{width:22px;height:22px;stroke:#04101f;stroke-width:3.5;fill:none;stroke-dasharray:24;stroke-dashoffset:24}
+.q.done .box{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 14px rgba(111,230,255,.55)}
+.q.done .box svg{stroke-dashoffset:0;transition:stroke-dashoffset .3s}
+.q.done .txt b,.q.done .goal{color:var(--muted)}
+.q.timed .txt{padding-right:44px}.q.timed .goal{width:78px;text-align:right}
+.q .time{position:absolute;right:138px;top:calc(50% - 24px);height:48px;width:48px;border:1px solid var(--line);display:grid;place-items:center;color:var(--blue)}
+.q .time:active{background:#10264a}
+.q .time svg,nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bad .list{background:rgba(20,6,12,.6);border-color:#6b2638}.bad .q{border-color:#4a1c2a;min-height:64px}
+.tag{font:700 14px/1 var(--cond);padding:7px 10px;border:1px solid var(--line2);color:var(--ice);white-space:nowrap}
+.tag.low{border-color:var(--amber);color:var(--amber)}
+
+/* Raids */
+.raid h3{font-size:19px}
+.raid .bar{margin:12px 0 6px}
+.raid .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
+.raid.claimed{opacity:.65}
+
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;width:100%;padding:0 18px;border:1px solid var(--line2);background:var(--panel2);font:700 17px/1.1 var(--cond);text-align:center}
+.btn:active{background:#1b3f77}
+.btn.go{background:#1f6fe0;border-color:#67b2ff;color:#fff;box-shadow:0 0 20px rgba(61,157,255,.4)}
+.btn.go:active{background:#3d9dff}
+.btn.del{border-color:#7b2a3f;color:var(--red);background:#1c0c15}
+.btn.sm{width:auto;min-height:48px}
+.btns{display:grid;gap:10px;margin-top:16px}
+.btns.two{grid-template-columns:1fr 1fr}
+
+/* Settings */
+.set{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;min-height:64px;padding:10px 14px;border-top:1px solid #15294a}
+.set:first-child{border-top:0}.set:active{background:#10264a}
+.set>span:first-child{min-width:0;overflow-wrap:anywhere}
+.set b{font:700 17px/1.25 var(--cond);display:block}
+.set .chev{color:var(--blue);font:700 15px/1 var(--cond);flex:none}
+.set.tog{padding:10px 14px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
+.days button{min-height:48px;border:1px solid var(--line);background:var(--panel);font:700 15px/1 var(--cond);color:var(--muted)}
+.days button[aria-pressed=true]{background:#0d3d50;border-color:var(--cyan);color:#fff}
+label,.lab{display:block;font-size:14px;color:var(--muted);margin:16px 0 6px}
+input[type=text],input[type=number]{width:100%;height:52px;padding:0 14px;background:#060d1b;border:1px solid var(--line2);border-radius:0;font-size:18px;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none;margin:0}
+.step{display:grid;grid-template-columns:52px 1fr 52px}
+.step input{text-align:center;font:700 22px/1 var(--cond);border-left:0;border-right:0;min-width:0}
+.step button{border:1px solid var(--line2);background:var(--panel2);font:700 24px/1 var(--cond)}
+.step button:active{background:#1b3f77}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line2)}
+.seg button{min-height:48px;font:700 16px/1 var(--cond);color:var(--muted);background:#060d1b}
+.seg button[aria-pressed=true]{background:#1f6fe0;color:#fff}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* Navigation */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#070d1a;border-top:1px solid var(--line);padding-bottom:var(--sab)}
+nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{position:relative;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:400 13px/1 var(--cond);color:var(--muted)}
+nav button[aria-current=page]{color:#fff;font-weight:700}
+nav button[aria-current=page] svg{color:var(--blue);filter:drop-shadow(0 0 7px var(--blue))}
+nav button[aria-current=page]::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:2px;background:var(--blue);box-shadow:0 0 12px 1px var(--blue)}
+nav em{position:absolute;top:8px;left:calc(50% + 9px);min-width:18px;height:18px;padding:0 4px;background:var(--blue);color:#04101f;font:700 12px/18px var(--cond);text-align:center}
+
+/* Dialogs */
+dialog{color:inherit;border:0;background:none;padding:0;max-width:none;max-height:none}
+dialog::backdrop{background:rgba(2,5,12,.82)}
+#alert{margin:auto;width:min(360px,calc(100vw - 32px))}
+#alert .win{padding:24px 20px 20px;background:#081327;box-shadow:0 0 44px rgba(61,157,255,.35);text-align:center;max-height:86vh;max-height:86dvh;overflow-y:auto}
+#alert .win.bad{background:#1a0a13;box-shadow:0 0 44px rgba(255,96,121,.3)}
+#alert[open] .win{animation:open .32s cubic-bezier(.2,.9,.2,1)}
+#alert h2{margin:0 0 10px;font-size:26px;color:#fff;text-shadow:0 0 18px rgba(61,157,255,.8)}
+#alert .bad h2{text-shadow:0 0 18px rgba(255,96,121,.8)}
+#alert .msg{color:#c3d8f5}#alert .msg p+p{margin-top:10px}
+#alert .gain{font:700 20px/1.3 var(--cond);color:var(--cyan);margin-top:12px}
+@keyframes open{from{clip-path:inset(49% 0);opacity:.4}to{clip-path:inset(-60px);opacity:1}}
+#sheet{margin:auto auto 0;width:100%;max-width:480px}
+#sheet>div{background:#081224;border-top:2px solid var(--blue);padding:20px 16px calc(20px + var(--sab));max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+#sheet[open]>div{animation:up .25s cubic-bezier(.2,.9,.2,1)}
+#sheet h2{margin:0}
+@keyframes up{from{transform:translateY(50%);opacity:0}}
+.clock{font:700 84px/1 var(--cond);text-align:center;color:#fff;text-shadow:0 0 26px rgba(61,157,255,.8);margin:26px 0 18px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(var(--nav) + var(--sab) + 12px);z-index:6;pointer-events:none;display:flex;justify-content:center}
+#toast span{background:#12305c;border:1px solid var(--blue);padding:11px 16px;font:700 16px/1.25 var(--cond);opacity:0;transform:translateY(10px);transition:.2s}
+#toast span.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<!-- App icon: the single source for the favicon, manifest icons and in-app mark -->
+<svg id="appIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" style="display:none" aria-hidden="true">
+  <defs>
+    <radialGradient id="ig" cx="50%" cy="46%" r="62%"><stop offset="0" stop-color="#144a94"/><stop offset=".6" stop-color="#091a38"/><stop offset="1" stop-color="#050811"/></radialGradient>
+    <linearGradient id="il" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2377ee"/><stop offset="1" stop-color="#b6f3ff"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#ig)"/>
+  <path d="M256 92 420 256 256 420 92 256Z" fill="none" stroke="#3d9dff" stroke-opacity=".3" stroke-width="26"/>
+  <path d="M256 92 420 256 256 420 92 256Z" fill="#071429" stroke="#6fc1ff" stroke-width="9"/>
+  <path d="M176 268 256 188 336 268 336 306 256 226 176 306Z" fill="url(#il)"/>
+  <path d="M208 322 256 274 304 322 304 354 256 306 208 354Z" fill="url(#il)" fill-opacity=".65"/>
+</svg>
+
+<main id="view"></main>
+
+<nav aria-label="Main"><div>
+  <button data-tab="status"><svg viewBox="0 0 24 24"><path d="M12 2.5 21.5 12 12 21.5 2.5 12Z"/><path d="M8.5 13 12 9.5l3.5 3.5"/></svg>Status</button>
+  <button data-tab="quests"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="m8 12 3 3 5-6"/></svg>Quests<em id="badge" hidden></em></button>
+  <button data-tab="raids"><svg viewBox="0 0 24 24"><path d="M5 21V9a7 7 0 0 1 14 0v12M2.5 21h19M12 21v-9M9 15l3-3 3 3"/></svg>Raids<em id="rbadge" hidden></em></button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><path d="M13 4.5h5v5h-5zM5.500 14.500h5v5h-5z"/></svg>Settings</button>
+</div></nav>
+
+<div id="toast" role="status" aria-live="polite"><span></span></div>
+<dialog id="alert" aria-labelledby="alertT"></dialog>
+<dialog id="sheet" aria-labelledby="sheetT"><div></div></dialog>
+<input type="file" id="file" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+/* ───────── Tunable rules ───────── */
+const KEY='system-tracker-v1';
+const RANKS=['E','D','C','B','A','S'];
+const RULES={
+  trainXP:80, trainBonus:40,      // split across the day's exercises + all-clear bonus
+  restXP:15, restBonus:20,        // each recovery task + all-clear bonus
+  trainFatigue:28, restFatigue:10, nightFatigue:15,
+  tired:70, exhausted:80, exhaustedXP:.75, debuffXP:.5,
+  perStat:4                       // completions needed for +1 in a stat
+};
+const xpNeed=l=>150+25*(l-1);
+const DEFAULT_EX=[
+  {id:'push', name:'Push-ups',   unit:'reps',base:15,from:1,step:1,every:2,max:50, stat:'STR'},
+  {id:'squat',name:'Squats',     unit:'reps',base:20,from:1,step:2,every:3,max:60, stat:'STR'},
+  {id:'plank',name:'Plank',      unit:'sec', base:30,from:1,step:5,every:3,max:120,stat:'VIT'},
+  {id:'walk', name:'Walk or jog',unit:'min', base:20,from:1,step:1,every:3,max:45, stat:'AGI',jog:true}
+];
+const REST=[
+  {id:'r-mob',  name:'Mobility stretch',target:10,  unit:'min',  stat:'AGI'},
+  {id:'r-steps',name:'Easy steps',      target:8000,unit:'steps',stat:'VIT'},
+  {id:'r-water',name:'Drink water',     target:2,   unit:'L',    stat:'VIT'}
+];
+const PENALTY=[{id:'walk',name:'Walk',target:10,unit:'min'},{id:'stretch',name:'Stretch',target:5,unit:'min'}];
+const STATS={STR:'Strength',AGI:'Agility',VIT:'Vitality',DIS:'Discipline'};
+const UNITS=['reps','sec','min','km'];
+
+/* ───────── Dates (local calendar days) ───────── */
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>keyOf(new Date());
+const toDate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
+const addDays=(k,n)=>{const d=toDate(k);d.setDate(d.getDate()+n);return keyOf(d)};
+const dow=k=>(toDate(k).getDay()+6)%7;           // Monday = 0
+const monday=k=>addDays(k,-dow(k));
+
+/* ───────── State ───────── */
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const num=(v,d,a=0,b=1e9)=>{v=Number(v);return Number.isFinite(v)?clamp(v,a,b):d};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isKey=k=>/^\d{4}-\d\d-\d\d$/.test(k)&&keyOf(toDate(k))===k;
+const isId=k=>/^[a-z][a-z0-9-]{0,19}$/.test(k)&&k!=='constructor';
+
+function fresh(){return{
+  v:1,name:'Player',created:today(),lastDay:today(),xp:0,peak:1,points:0,
+  reps:{STR:0,AGI:0,VIT:0,DIS:0},alloc:{STR:0,AGI:0,VIT:0,DIS:0},
+  streak:0,best:0,fatigue:0,debuff:null,days:{},week:null,raidWeeks:0,
+  ex:DEFAULT_EX.map(e=>({...e})),plan:[2,6],sound:true,haptic:true,welcomed:false}}
+
+/* Rebuild a trusted state from any parsed JSON, so a damaged backup can't break the app */
+function normalize(o){
+  if(!o||typeof o!=='object'||o.v!==1||!Array.isArray(o.ex)||typeof o.days!=='object'||!o.days)throw Error('not a backup');
+  const s=fresh(),t=today();
+  s.name=String(o.name||'Player').slice(0,20);
+  s.created=isKey(o.created)?o.created:t; s.lastDay=isKey(o.lastDay)?o.lastDay:t;
+  s.xp=Math.round(num(o.xp,0,0,1e7)); s.peak=Math.round(num(o.peak,1,1,999)); s.points=Math.round(num(o.points,0,0,9999));
+  for(const k in STATS){s.reps[k]=Math.round(num(o.reps?.[k],0,0,1e6));s.alloc[k]=Math.round(num(o.alloc?.[k],0,0,1e5))}
+  s.streak=Math.round(num(o.streak,0,0,1e5)); s.best=Math.max(s.streak,Math.round(num(o.best,0,0,1e5)));
+  s.fatigue=num(o.fatigue,0,0,100); s.raidWeeks=Math.round(num(o.raidWeeks,0,0,1e4));
+  if(o.debuff&&isKey(o.debuff.since))s.debuff={since:o.debuff.since,walk:!!o.debuff.walk,stretch:!!o.debuff.stretch};
+  const ex=o.ex.slice(0,8).filter(e=>e&&isId(e.id)&&UNITS.includes(e.unit)).map(e=>({
+    id:e.id,name:String(e.name||'Exercise').slice(0,30),unit:e.unit,base:num(e.base,10,.1,9999),
+    from:Math.round(num(e.from,1,1,999)),step:num(e.step,0,0,999),every:Math.round(num(e.every,2,1,50)),
+    max:num(e.max,9999,.1,9999),stat:STATS[e.stat]?e.stat:'STR',jog:!!e.jog}));
+  if(ex.length)s.ex=ex;
+  for(const k of Object.keys(o.days)){
+    const d=o.days[k]; if(!isKey(k)||!d||typeof d!=='object')continue;
+    const n={lvl:Math.round(num(d.lvl,1,1,999)),rest:!!d.rest,done:{}};
+    for(const id of Object.keys(d.done||{})){const q=d.done[id];if(!isId(id)||!q)continue;
+      n.done[id]={a:num(q.a,0),u:String(q.u).slice(0,6),s:STATS[q.s]?q.s:'STR',xp:num(q.xp,0,0,500),f:num(q.f,0,-100,100),k:q.k==='r'?'r':'t'}}
+    if(d.clear==='train'||d.clear==='rest'){n.clear=d.clear;n.bonus=num(d.bonus,0,0,500);n.oldBest=num(d.oldBest,0,0,1e5)}
+    if(d.missed)n.missed=true; if(d.purged)n.purged=true;
+    s.days[k]=n;
+  }
+  if(o.week&&isKey(o.week.id)&&Array.isArray(o.week.raids))s.week={id:o.week.id,raids:o.week.raids
+    .filter(r=>r&&RAID[r.id]).map(r=>({id:r.id,target:num(r.target,1,1,1e6),claimed:!!r.claimed}))};
+  s.plan=Array.isArray(o.plan)?[...new Set(o.plan.filter(n=>Number.isInteger(n)&&n>=0&&n<7))].slice(0,6):s.plan;
+  s.sound=o.sound!==false; s.haptic=o.haptic!==false; s.welcomed=!!o.welcomed;
+  return s;
+}
+let S,storageOK=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true}catch(e){storageOK=false}}
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY)}catch(e){storageOK=false}
+  if(raw){try{return normalize(JSON.parse(raw))}
+    catch(e){try{localStorage.setItem(KEY+'-damaged',raw)}catch(_){}}}
+  return fresh();
+}
+
+/* ───────── Derived values ───────── */
+function levelInfo(xp){let l=1;while(l<999&&xp>=xpNeed(l)){xp-=xpNeed(l);l++}return{level:l,into:xp,need:xpNeed(l)}}
+const level=()=>levelInfo(S.xp).level;
+const rankOf=l=>RANKS[Math.min(5,Math.floor((l-1)/10))];
+const statVal=k=>10+Math.floor(S.reps[k]/RULES.perStat)+S.alloc[k];
+const r1=n=>Math.round(n*10)/10;
+const fmt=n=>r1(n).toLocaleString('en-US');
+function targetOf(e,l){const up=Math.max(0,Math.floor((l-e.from)/e.every))*e.step;return r1(Math.max(e.base,Math.min(Math.max(e.max,e.base),e.base+up)))}
+const day=()=>S.days[S.lastDay];
+function quests(d=day()){return d.rest?REST:S.ex.map(e=>({...e,target:targetOf(e,d.lvl)}))}
+const trainMult=()=>(S.debuff?RULES.debuffXP:1)*(!day().rest&&S.fatigue>=RULES.exhausted?RULES.exhaustedXP:1);
+
+/* ───────── Raids ───────── */
+const RAID={
+  workouts:{name:'Hold the Gate',  text:n=>`Clear ${n} full workout${n>1?'s':''} this week`,unit:'workouts',xp:120,pts:2},
+  reps:    {name:'Raise the Load', text:n=>`Log ${fmt(n)} total reps this week`,unit:'reps',xp:80,pts:1},
+  mins:    {name:'Long March',     text:n=>`Log ${fmt(n)} minutes of timed training`,unit:'min',xp:80,pts:1},
+  recover: {name:'Mend the Armor', text:n=>`Clear ${n} active recovery day${n>1?'s':''}`,unit:'days',xp:60,pts:1}
+};
+function weekTotals(mon){
+  const t={workouts:0,reps:0,mins:0,recover:0};
+  for(let i=0;i<7;i++){const d=S.days[addDays(mon,i)];if(!d)continue;
+    if(d.clear==='train')t.workouts++; if(d.clear==='rest')t.recover++;
+    for(const id in d.done){const q=d.done[id];if(q.k!=='t')continue;
+      if(q.u==='reps')t.reps+=q.a; else if(q.u==='min')t.mins+=q.a}}
+  return t;
+}
+function buildWeek(mon){
+  const free=7-S.plan.length, short=S.created>mon&&monday(S.created)===mon, left=short?7-dow(S.created):7;
+  let n=Math.min(S.raidWeeks>=4?5:4,free);
+  if(short)n=clamp(Math.round(left*4/7),1,n);
+  const cap=short?n:Math.min(5,free), prev=weekTotals(addDays(mon,-7)), l=level();
+  const per=u=>S.ex.filter(e=>e.unit===u).reduce((a,e)=>a+targetOf(e,l),0);
+  // Overload: 5% above last week, but never more than a sane number of sessions can deliver
+  const load=(last,p)=>Math.round(clamp(last*1.05,p*n,p*cap));
+  const raids=[{id:'workouts',target:n}];
+  if(per('reps'))raids.push({id:'reps',target:load(prev.reps,per('reps'))});
+  if(per('min'))raids.push({id:'mins',target:load(prev.mins,per('min'))});
+  if(left>=3)raids.push({id:'recover',target:left>=6&&n<=5?Math.min(2,7-n):1});
+  const old=S.week?.id===mon?S.week.raids:[];
+  S.week={id:mon,raids:raids.map(r=>old.find(o=>o.id===r.id&&o.claimed)||{...r,claimed:false})};
+  old.filter(o=>o.claimed&&!S.week.raids.some(r=>r.id===o.id)).forEach(o=>S.week.raids.push(o));
+}
+function payRaid(r){r.claimed=true;S.points+=RAID[r.id].pts;if(r.id==='workouts')S.raidWeeks++;gainXP(RAID[r.id].xp)}
+function closeWeek(){ // finished but unclaimed raids still pay out
+  const t=weekTotals(S.week.id),due=S.week.raids.filter(r=>!r.claimed&&t[r.id]>=r.target);
+  if(!due.length)return;
+  due.forEach(payRaid);
+  alertBox({title:'Raid rewards collected',body:`<p>You finished ${due.length} raid${due.length>1?'s':''} last week. The rewards were claimed for you.</p>`,
+    gain:`+${due.reduce((a,r)=>a+RAID[r.id].xp,0)} XP, +${due.reduce((a,r)=>a+RAID[r.id].pts,0)} stat points`});
+}
+
+/* ───────── Day engine ───────── */
+function openDay(k){if(!S.days[k])S.days[k]={lvl:level(),rest:k!==S.created&&S.plan.includes(dow(k)),done:{}};return S.days[k]}
+function rollover(){
+  const t=today(); let missed=0;
+  if(t<S.lastDay)S.lastDay=t;                    // device clock moved back
+  const changed=t!==S.lastDay;
+  if(changed&&sheet.open)sheet.close();
+  while(S.lastDay<t){
+    const k=S.lastDay,d=openDay(k);
+    if(S.debuff)S.debuff.walk=S.debuff.stretch=false;
+    if(!d.clear&&!d.rest&&!d.purged&&!Object.keys(d.done).length&&k!==S.created){
+      d.missed=true;missed++;S.streak=0;
+      if(!S.debuff)S.debuff={since:k,walk:false,stretch:false};
+    }
+    S.fatigue=Math.max(0,S.fatigue-RULES.nightFatigue);
+    S.lastDay=addDays(k,1);
+  }
+  openDay(t);
+  if(!S.week||S.week.id!==monday(t)){if(S.week)closeWeek();buildWeek(monday(t))}
+  if(missed)alertBox({bad:true,sound:'debuff',title:'System Debuff',
+    body:`<p>${missed>1?`${missed} training days were`:'A training day was'} missed. Quest XP is halved until you clear the debuff.</p><p>Take a 10-minute walk and a 5-minute stretch today. That is all it takes.</p>`,
+    ok:'Accept',then:()=>go('quests')});
+  save();return changed;
+}
+function gainXP(n){
+  S.xp=Math.max(0,S.xp+Math.round(n));
+  const l=level();if(l<=S.peak)return;
+  const up=l-S.peak,was=rankOf(S.peak),now=rankOf(l);S.peak=l;S.points+=up;
+  alertBox({sound:'level',title:was!==now?`${now}-Rank reached`:`Level ${l}`,
+    body:was!==now?`<p>You are now level ${l}. You have been promoted from ${was}-Rank to ${now}-Rank.</p>`:'<p>You leveled up. Some targets may rise slightly from tomorrow.</p>',
+    gain:`+${up} stat point${up>1?'s':''}`});
+}
+function complete(id){
+  const d=day(),q=quests().find(x=>x.id===id); if(!q||d.done[id])return;
+  const train=!d.rest,n=S.ex.length;
+  const xp=Math.round((train?RULES.trainXP/n:RULES.restXP)*trainMult());
+  const before=S.fatigue; S.fatigue=clamp(before+(train?RULES.trainFatigue/n:-RULES.restFatigue),0,100);
+  d.done[id]={a:q.target,u:q.unit,s:q.stat,xp,f:S.fatigue-before,k:train?'t':'r'};
+  S.reps[q.stat]++; gainXP(xp); buzz(40); sfx('tick'); toast(`${q.name} complete. +${xp} XP`);
+  settle(); save(); render();
+}
+function settle(){ // award the all-clear once
+  const d=day(); if(d.clear||!quests().every(q=>d.done[q.id]))return;
+  d.clear=d.rest?'rest':'train'; d.bonus=Math.round((d.rest?RULES.restBonus:RULES.trainBonus)*trainMult());
+  d.oldBest=S.best; S.streak++; S.best=Math.max(S.best,S.streak); S.reps.DIS++;
+  alertBox({sound:'clear',title:d.rest?'Recovery complete':'Daily quest complete',
+    body:`<p>${d.rest?'Rest is part of the training. Your streak is safe.':'All targets met. You are done for today, so let your body recover.'}</p>`,
+    gain:`+${d.bonus} bonus XP, ${S.streak}-day streak`});
+  gainXP(d.bonus);
+}
+function undo(id){
+  const d=day(),q=d.done[id]; if(!q)return;
+  if(d.clear){S.xp-=d.bonus;S.streak=Math.max(0,S.streak-1);S.best=Math.max(d.oldBest,S.streak);S.reps.DIS=Math.max(0,S.reps.DIS-1);delete d.clear;delete d.bonus;delete d.oldBest}
+  S.xp=Math.max(0,S.xp-q.xp); S.reps[q.s]=Math.max(0,S.reps[q.s]-1); S.fatigue=clamp(S.fatigue-q.f,0,100);
+  delete d.done[id]; toast('Quest reopened'); save(); render();
+}
+function purge(id){
+  const b=S.debuff; if(!b)return; b[id]=!b[id];
+  if(b[id]){buzz(40);sfx('tick')}
+  if(b.walk&&b.stretch){S.debuff=null;day().purged=true;S.reps.DIS++;
+    alertBox({sound:'clear',title:'Debuff cleared',body:'<p>Normal XP gain is restored. Showing up again after a miss is the habit that matters.</p>'})}
+  save();render();
+}
+
+/* ───────── Sound and haptics ───────── */
+let ac;
+function audio(){if(!S.sound||navigator.userActivation?.hasBeenActive===false)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+const TUNES={tap:[[520,0,.05,.05]],tick:[[660,0,.09,.12],[990,.07,.16,.12]],clear:[[523,0,.14,.13],[659,.1,.14,.13],[784,.2,.14,.13],[1047,.3,.4,.13]],
+  level:[[392,0,.16,.14],[523,.12,.16,.14],[784,.24,.16,.14],[1175,.38,.6,.14],[1568,.42,.6,.06]],debuff:[[220,0,.28,.16],[185,.22,.5,.16]],beep:[[880,0,.14,.18],[880,.22,.14,.18],[1320,.44,.35,.18]]};
+function sfx(n){const a=audio();if(!a)return;
+  for(const[f,t,d,v]of TUNES[n]){const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t+.01;
+    o.type=n==='debuff'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,s);
+    g.gain.exponentialRampToValueAtTime(v,s+.012);g.gain.exponentialRampToValueAtTime(.0001,s+d);
+    o.connect(g).connect(a.destination);o.start(s);o.stop(s+d+.03)}}
+function buzz(p){if(S.haptic&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+
+/* ───────── Dialogs and toast ───────── */
+const $=s=>document.querySelector(s), view=$('#view'),box=$('#alert'),sheet=$('#sheet'),panel=$('#sheet>div');
+const queue=[];let current=null,toastT;
+function alertBox(a){queue.push(a);queueMicrotask(nextAlert)}
+function nextAlert(){
+  if(current||!queue.length)return; current=queue.shift(); const a=current;
+  box.innerHTML=`<div class="win ${a.bad?'bad':''}"><h2 id="alertT">${a.title}</h2><div class="msg">${a.body}</div>${a.gain?`<p class="gain">${a.gain}</p>`:''}
+    <div class="btns ${a.cancel?'two':''}">${a.cancel?`<button class="btn" data-x="no">${a.cancel}</button>`:''}<button class="btn ${a.danger?'del':'go'}" data-x="yes">${a.ok||'Continue'}</button></div></div>`;
+  box.returnValue='';box.showModal();if(a.sound)sfx(a.sound);
+}
+box.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)box.close(b.dataset.x)});
+box.addEventListener('close',()=>{const a=current;current=null;if(a&&a.then&&(!a.cancel||box.returnValue==='yes'))a.then();nextAlert()});
+function toast(t){const s=$('#toast span');s.textContent=t;s.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>s.classList.remove('on'),1900)}
+function openSheet(html){panel.innerHTML=html;if(!sheet.open)sheet.showModal();panel.scrollTop=0}
+sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
+sheet.addEventListener('close',()=>{stopTimer();panel.innerHTML='';draft=null});
+
+/* ───────── Views ───────── */
+let tab='status';const barMemo={};
+const bar=(id,v)=>`<div class="bar"><i data-bar="${id}" data-v="${clamp(v,0,1)}" style="--v:${barMemo[id]??0}"></i></div>`;
+const TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
+const CLOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 2.500h5"/></svg>';
+const goal=(t,u)=>`<span class="goal num">${fmt(t)}<small> ${u}</small></span>`;
+function row(q,done,act,timer){return`<div class="q ${done?'done':''} ${timer?'timed':''}">
+  <button class="main" role="checkbox" aria-checked="${!!done}" data-act="${act}" data-id="${q.id}"><span class="txt"><b>${esc(q.name)}</b>${q.note?`<span class="sub">${q.note}</span>`:''}</span>${goal(q.target,q.unit)}<span class="box">${TICK}</span></button>
+  ${timer?`<button class="time" data-act="timer" data-id="${q.id}" data-kind="${act}" aria-label="Start timer for ${esc(q.name)}">${CLOCK}</button>`:''}</div>`}
+const VIEWS={
+status(){
+  const i=levelInfo(S.xp),rk=rankOf(i.level),f=Math.round(S.fatigue),idx=RANKS.indexOf(rk);
+  const mood=f>=RULES.exhausted?'Exhausted. Take a rest day.':f>=RULES.tired?'Heavy. Rest is advised.':f>=40?'Worked. Pace yourself.':'Fresh. Ready to train.';
+  let cal='MTWTFSS'.split('').map(c=>`<span>${c}</span>`).join('');
+  const start=addDays(monday(S.lastDay),-21);
+  for(let n=0;n<28;n++){const k=addDays(start,n),d=S.days[k];let c='',g='',w='No record';
+    if(k<=S.lastDay&&d){if(d.clear==='train'){c='train';g='T';w='Workout cleared'}else if(d.clear==='rest'){c='rest';g='R';w='Recovery cleared'}
+      else if(d.missed){c='miss';g='×';w='Missed'}else if(k<S.lastDay&&k!==S.created||Object.keys(d.done).length){c='held';g='–';w='Partial or rest'}}
+    cal+=`<i class="${c}${k===S.lastDay?' now':''}" role="img" aria-label="${k}: ${w}">${g}</i>`}
+  return`<div class="win"><div class="hero">
+    <svg class="emblem" viewBox="0 0 120 120" role="img" aria-label="${rk}-Rank"><path d="M60 4 116 60 60 116 4 60Z" fill="#071429" stroke="#3d9dff" stroke-width="2.500"/><path d="M60 14 106 60 60 106 14 60Z" fill="none" stroke="#1f4f92"/><text x="60" y="68" text-anchor="middle" font-size="54">${rk}</text><text x="60" y="86" text-anchor="middle" font-size="13" style="fill:#8ba6cb;font-weight:400">Rank</text></svg>
+    <div style="min-width:0"><div class="name">${esc(S.name)}</div><div class="lvl num"><small>Level</small>${i.level}</div><div class="sub">${idx<5?`${RANKS[idx+1]}-Rank at level ${(idx+1)*10+1}`:'Highest rank reached'}</div></div></div>
+    <div class="xp"><div class="row"><span>XP</span><span class="num">${fmt(i.into)} / ${fmt(i.need)}</span></div>${bar('xp'+i.level,i.into/i.need)}</div></div>
+  ${S.debuff?`<div class="win bad" style="margin-top:12px"><h3>System Debuff active</h3><p class="sub" style="margin:4px 0 12px">Quest XP is halved until you walk 10 min and stretch 5 min.</p><button class="btn" data-act="goto" data-id="quests">Clear the debuff</button></div>`:''}
+  <div class="duo"><div class="win"><div class="sub">Streak</div><div class="big num">${S.streak}<small> day${S.streak===1?'':'s'}</small></div><div class="sub">Best: ${S.best}</div></div>
+  <div class="win ${f>=RULES.tired?'warn':''}"><div class="sub">Fatigue</div><div class="big num">${f}<small>%</small></div><div class="fat ${f>=RULES.tired?'high':f>=40?'mid':''}">${bar('fat',f/100)}</div></div></div>
+  <p class="sub" style="margin-top:8px">${mood}</p>
+  <div class="row"><h2>Stats</h2>${S.points?`<span class="tag num">${S.points} point${S.points>1?'s':''} to spend</span>`:''}</div>
+  <div class="stats">${Object.keys(STATS).map(k=>`<div class="stat"><div><b>${k}</b> <span class="d">${STATS[k]}</span><div class="v num">${statVal(k)}</div><div class="pips" aria-hidden="true">${Array.from({length:RULES.perStat},(_,n)=>`<i class="${n<S.reps[k]%RULES.perStat?'on':''}"></i>`).join('')}</div></div>${S.points?`<button class="plus" data-act="stat" data-id="${k}" aria-label="Add a point to ${STATS[k]}">+</button>`:''}</div>`).join('')}</div>
+  <p class="sub" style="margin-top:8px">Every ${RULES.perStat} matching quests adds 1. Discipline grows when you clear a full day.</p>
+  <h2>Last 4 weeks</h2><div class="cal">${cal}</div>
+  <div class="key"><span><b>T</b> Workout</span><span><b>R</b> Recovery</span><span><b>–</b> Partial or rest</span><span><b>×</b> Missed</span></div>`},
+quests(){
+  const d=day(),qs=quests(),n=qs.filter(q=>d.done[q.id]).length,m=trainMult();
+  return`<div class="head"><div><h1>${d.rest?'Active recovery':'Daily quest'}</h1><p class="sub">${d.clear?'Complete. ':''}New quests in <span id="reset"></span></p></div><span class="tag num ${m<1?'low':''}">${Math.round(m*100)}% XP</span></div>
+  ${S.debuff?`<div class="win bad" style="margin-bottom:12px"><h3>System Debuff</h3><p class="sub">Do both today to restore normal XP.</p><div class="list">${PENALTY.map(p=>row(p,S.debuff[p.id],'purge',!S.debuff[p.id])).join('')}</div></div>`:''}
+  ${!d.rest&&!d.clear&&S.fatigue>=RULES.tired?`<div class="win warn" style="margin-bottom:12px"><h3>Fatigue is ${Math.round(S.fatigue)}%</h3><p class="sub">Switch to a rest day below. ${S.fatigue>=RULES.exhausted?'Workout XP is down 25% until you recover.':'At 80% workout XP drops by a quarter.'}</p></div>`:''}
+  <div class="win" style="padding:6px 16px"><button class="tog" role="switch" aria-checked="${d.rest}" data-act="rest" ${d.clear?'disabled':''}><span><strong>Active recovery / Rest day</strong><span class="sub">${d.clear?'Locked: today is already complete':d.rest?'On. Your streak is protected.':'Swap in light recovery tasks'}</span></span><span class="sw"></span></button></div>
+  <div class="row" style="margin-top:18px;margin-bottom:6px;font-size:14px"><span class="num">${n} of ${qs.length} done</span><span class="sub num">+${Math.round((d.rest?RULES.restBonus:RULES.trainBonus)*m)} XP for clearing all</span></div>${bar('day',n/qs.length)}
+  <div class="list">${qs.map(q=>row({...q,note:q.jog?`or a ${fmt(q.target/10)} km jog`:d.rest?'':q.unit==='reps'?'Split into sets if needed':''},d.done[q.id],'quest',!d.done[q.id]&&(q.unit==='sec'||q.unit==='min'))).join('')}</div>
+  <p class="sub" style="margin-top:12px">${d.rest?'Water needs vary with size and weather. Drink to thirst.':'Stop if something hurts. A partial day keeps your streak and avoids the debuff.'}</p>`},
+raids(){
+  const t=weekTotals(S.week.id),left=7-dow(S.lastDay),short=S.created>S.week.id&&monday(S.created)===S.week.id;
+  return`<div class="head"><div><h1>Weekly raids</h1><p class="sub">${left===1?'Last day':`${left} days left`}, resets Monday</p></div></div>
+  ${short?'<p class="sub" style="margin-bottom:12px">You joined mid-week, so these targets are shortened to fit.</p>':''}
+  ${S.week.raids.map(r=>{const R=RAID[r.id],v=t[r.id],ok=v>=r.target;return`<div class="win raid ${r.claimed?'claimed':''}"><h3>${R.name}</h3><p class="sub">${R.text(r.target)}</p>${bar('raid-'+r.id+S.week.id,r.claimed?1:v/r.target)}
+    <div class="foot"><span class="num">${fmt(v)} / ${fmt(r.target)} ${R.unit}</span><span>${r.claimed?'Claimed':`+${R.xp} XP, +${R.pts} pt${R.pts>1?'s':''}`}</span></div>${ok&&!r.claimed?`<div class="btns"><button class="btn go" data-act="claim" data-id="${r.id}">Claim reward</button></div>`:''}</div>`}).join('')}
+  <p class="sub" style="margin-top:14px">Load targets rise about 5% over what you logged last week, with a ceiling so they never call for daily training.</p>`},
+settings(){
+  const l=day().lvl;
+  return`<div class="head"><h1>Settings</h1></div>
+  ${storageOK?'':'<div class="win bad" style="margin-bottom:12px"><h3>Progress is not being saved</h3><p class="sub">This browser is blocking storage. Open the app in Chrome outside incognito mode.</p></div>'}
+  <div id="install"></div>
+  <h2 style="margin-top:0">Daily exercises</h2>
+  <div class="list" style="margin-top:0">${S.ex.map(e=>`<button class="set" data-act="edit" data-id="${e.id}"><span><b>${esc(e.name)}</b><span class="sub">${fmt(targetOf(e,l))} ${e.unit}, ${e.step?`+${fmt(e.step)} every ${e.every>1?e.every+' levels':'level'}`:'fixed target'}</span></span><span class="chev">Edit</span></button>`).join('')}</div>
+  ${S.ex.length<8?'<div class="btns" style="margin-top:10px"><button class="btn" data-act="edit" data-id="">Add exercise</button></div>':''}
+  <h2>Planned rest days</h2><p class="sub">These switch to recovery on their own and never count as missed.</p>
+  <div class="days">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((n,i)=>`<button data-act="plan" data-id="${i}" aria-pressed="${S.plan.includes(i)}">${n}</button>`).join('')}</div>
+  <h2>Preferences</h2><div class="list" style="margin-top:0">
+    <button class="set" data-act="name"><span><b>Player name</b><span class="sub">${esc(S.name)}</span></span><span class="chev">Edit</span></button>
+    ${[['sound','Sound effects'],['haptic','Vibration']].map(([k,n])=>`<button class="set tog" role="switch" aria-checked="${S[k]}" data-act="flip" data-id="${k}"><strong>${n}</strong><span class="sw"></span></button>`).join('')}</div>
+  <h2>Backup</h2><p class="sub">Progress lives only on this phone. Export a copy now and then.</p>
+  <div class="btns two" style="margin-top:12px"><button class="btn" data-act="export">Export JSON</button><button class="btn" data-act="import">Import JSON</button></div>
+  <div class="btns"><button class="btn del" data-act="reset">Erase all progress</button></div>`}
+};
+function render(){
+  const a=document.activeElement,keep=a&&view.contains(a)?[a.dataset.act,a.dataset.id]:null;
+  view.innerHTML=VIEWS[tab]();
+  if(keep){const el=[...view.querySelectorAll('[data-act]')].find(e=>e.dataset.act===keep[0]&&e.dataset.id===keep[1]);el?.focus({preventScroll:true})}
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  const d=day(),left=quests().filter(q=>!d.done[q.id]).length+(S.debuff?2-S.debuff.walk-S.debuff.stretch:0);
+  const t=weekTotals(S.week.id),due=S.week.raids.filter(r=>!r.claimed&&t[r.id]>=r.target).length;
+  for(const[id,n]of[['#badge',left],['#rbadge',due]]){$(id).hidden=!n;$(id).textContent=n}
+  tickReset(); if(tab==='settings')paintInstall();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>view.querySelectorAll('[data-bar]').forEach(b=>b.style.setProperty('--v',barMemo[b.dataset.bar]=+b.dataset.v))));
+}
+function go(t){tab=t;render();window.scrollTo({top:0,behavior:'instant'})}
+function tickReset(){const e=$('#reset');if(!e)return;const n=new Date(),m=Math.max(1,Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4));e.textContent=m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`}
+
+/* ───────── Quest timer ───────── */
+let T=null,wake=null;
+const mmss=s=>`${Math.floor(s/60)}:${pad(s%60)}`;
+function startTimer(id,kind){
+  const q=(kind==='purge'?PENALTY:quests()).find(x=>x.id===id);if(!q)return;
+  const total=Math.round(q.target*(q.unit==='min'?60:1));
+  T={id,kind,left:total*1000,total:total*1000,end:0,iv:0};
+  openSheet(`<h2 id="sheetT">${esc(q.name)}</h2><p class="sub">The quest completes itself when time runs out.</p><div class="clock num" id="clock" role="timer">${mmss(total)}</div><div class="bar"><i id="tbar" style="--v:0"></i></div><div class="btns two"><button class="btn" data-act="close">Cancel</button><button class="btn go" data-act="run">Start</button></div>`);
+}
+async function lockScreen(){try{if(T?.end&&!wake){wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null}}catch(e){}}
+function runTimer(){
+  if(!T)return;const b=panel.querySelector('[data-act=run]');
+  if(T.end){T.left=Math.max(0,T.end-Date.now());T.end=0;clearInterval(T.iv);b.textContent='Resume';wake?.release();return}
+  audio();T.end=Date.now()+T.left;T.iv=setInterval(beat,200);b.textContent='Pause';lockScreen();
+}
+function beat(){
+  if(!T?.end)return;const ms=Math.max(0,T.end-Date.now());
+  $('#clock').textContent=mmss(Math.ceil(ms/1000));$('#tbar').style.setProperty('--v',1-ms/T.total);
+  if(ms>0)return;const{id,kind}=T;sheet.close();
+  if(rollover()){render();return}
+  if(kind==='purge'){if(S.debuff&&!S.debuff[id])purge(id)}else complete(id);
+  sfx('beep');
+}
+function stopTimer(){if(T){clearInterval(T.iv);T=null}wake?.release().catch(()=>{})}
+
+/* ───────── Exercise editor ───────── */
+let draft=null;
+const stepper=(id,l,v)=>`<div><label for="${id}">${l}</label><div class="step"><button data-act="nudge" data-id="${id}" data-d="-1" aria-label="Decrease">−</button><input id="${id}" type="number" inputmode="decimal" min="0" step="any" value="${v}"><button data-act="nudge" data-id="${id}" data-d="1" aria-label="Increase">+</button></div></div>`;
+const seg=(k,opts,v)=>`<div class="seg" role="group">${opts.map(o=>`<button data-act="seg" data-id="${k}" data-v="${o}" aria-pressed="${o===v}">${o}</button>`).join('')}</div>`;
+function editEx(id){
+  const e=S.ex.find(x=>x.id===id);
+  draft=e?{id,unit:e.unit,stat:e.stat}:{id:'',unit:'reps',stat:'STR'};
+  const c=e||{name:'',base:10,from:day().lvl,step:1,every:2,max:40};
+  openSheet(`<h2 id="sheetT">${e?'Edit exercise':'Add exercise'}</h2>
+    <label for="f-name">Name</label><input id="f-name" type="text" maxlength="30" value="${esc(c.name)}" autocomplete="off" placeholder="Lunges">
+    <div class="lab">Unit</div>${seg('unit',UNITS,draft.unit)}
+    ${stepper('f-target','Target today',targetOf(c,day().lvl))}
+    <div class="pair">${stepper('f-step','Increase by',c.step)}${stepper('f-every','Every (levels)',c.every)}</div>
+    ${stepper('f-max','Never go above',c.max)}
+    <div class="lab">Trains</div>${seg('stat',Object.keys(STATS),draft.stat)}
+    <div class="btns two"><button class="btn" data-act="close">Cancel</button><button class="btn go" data-act="saveEx">Save</button></div>
+    ${e&&S.ex.length>1?'<div class="btns" style="margin-top:10px"><button class="btn del" data-act="dropEx">Delete exercise</button></div>':''}`);
+}
+function saveEx(){
+  const name=$('#f-name').value.trim();
+  if(!name){$('#f-name').focus();toastIn('Give the exercise a name.');return}
+  const km=draft.unit==='km',rd=n=>km?r1(n):Math.round(n),lo=km?.1:1,l=day().lvl,e=S.ex.find(x=>x.id===draft.id);
+  const v={name,unit:draft.unit,stat:draft.stat,step:rd(num($('#f-step').value,0,0,999)),every:Math.round(num($('#f-every').value,1,1,50))};
+  const t=Math.max(lo,rd(num($('#f-target').value,10,lo,9999))); v.max=Math.max(t,rd(num($('#f-max').value,t,lo,9999)));
+  if(e){
+    // Only restart the progression when its numbers changed
+    if(t!==targetOf(e,l)||v.step!==e.step||v.every!==e.every||v.unit!==e.unit){v.base=t;v.from=l}
+    v.jog=!!e.jog&&name===e.name&&v.unit==='min';Object.assign(e,v);
+  }else S.ex.push({id:'x'+Date.now().toString(36),base:t,from:l,...v});
+  sheet.close();exChanged();toast('Exercise saved');
+}
+function toastIn(m){let p=panel.querySelector('.err');if(!p){p=document.createElement('p');p.className='err';p.style.cssText='color:var(--red);margin-top:6px';p.setAttribute('role','alert');$('#f-name').after(p)}p.textContent=m}
+function exChanged(){buildWeek(S.week.id);if(!day().rest&&Object.keys(day().done).length)settle();save();render()}
+
+/* ───────── Backup ───────── */
+function exportData(){
+  const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})),a=document.createElement('a');
+  a.href=u;a.download=`system-backup-${today()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1e4);toast('Backup saved to Downloads');
+}
+$('#file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    if(f.size>5e6)throw Error('too big');
+    const n=normalize(JSON.parse(await f.text())),l=levelInfo(n.xp).level;
+    alertBox({title:'Import this backup?',body:`<p>${esc(n.name)}, level ${l}, ${n.streak}-day streak. It replaces everything on this phone.</p>`,ok:'Import',cancel:'Cancel',
+      then(){S=n;S.welcomed=true;rollover();save();render();toast('Backup restored')}});
+  }catch(_){alertBox({bad:true,title:'Import failed',body:'<p>That file is not a backup from this app. Your progress was not changed.</p>',ok:'Close'})}
+});
+
+/* ───────── Input routing ───────── */
+const ACT={
+  goto:id=>go(id),
+  quest:id=>day().done[id]?undo(id):complete(id),
+  purge, timer:(id,b)=>startTimer(id,b.dataset.kind), run:runTimer, close:()=>sheet.close(),
+  rest(){const d=day();if(d.clear)return;d.rest=!d.rest;buzz(20);sfx('tap');settle();save();render()},
+  stat(id){if(S.points<1)return;S.points--;S.alloc[id]++;buzz(20);sfx('tick');save();render()},
+  claim(id){const r=S.week.raids.find(x=>x.id===id);if(!r||r.claimed||weekTotals(S.week.id)[id]<r.target)return;const R=RAID[id];
+    alertBox({sound:'clear',title:'Raid cleared',body:`<p>${R.name} is complete.</p>`,gain:`+${R.xp} XP, +${R.pts} stat point${R.pts>1?'s':''}`});payRaid(r);buzz(40);save();render()},
+  edit:id=>editEx(id), saveEx,
+  dropEx(){const id=draft.id;S.ex=S.ex.filter(e=>e.id!==id);sheet.close();exChanged();toast('Exercise deleted')},
+  seg(id,b){draft[id]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
+  nudge(id,b){const i=$('#'+id),by=id==='f-every'?1:id==='f-step'?(draft.unit==='km'?.1:1):({reps:1,sec:5,min:1,km:.5})[draft.unit];
+    i.value=r1(clamp((+i.value||0)+by*b.dataset.d,id==='f-step'?0:id==='f-every'?1:draft.unit==='km'?.1:1,9999))},
+  plan(id){id=+id;const on=S.plan.includes(id);if(!on&&S.plan.length>=6){toast('Keep at least one training day');return}
+    S.plan=on?S.plan.filter(x=>x!==id):[...S.plan,id];buildWeek(S.week.id);save();render()},
+  flip(id){S[id]=!S[id];save();render();sfx('tap');buzz(40)},
+  name(){openSheet(`<h2 id="sheetT">Player name</h2><label for="f-name">Name</label><input id="f-name" type="text" maxlength="20" value="${esc(S.name)}" autocomplete="off"><div class="btns two"><button class="btn" data-act="close">Cancel</button><button class="btn go" data-act="saveName">Save</button></div>`)},
+  saveName(){S.name=$('#f-name').value.trim()||'Player';sheet.close();save();render()},
+  export:exportData, import:()=>$('#file').click(),
+  reset(){alertBox({bad:true,danger:true,title:'Erase all progress?',body:'<p>This removes your level, stats, streak and exercises. It cannot be undone.</p>',ok:'Erase',cancel:'Cancel',then(){S=fresh();S.welcomed=true;rollover();save();go('status')}})},
+  install(){if(!prompt_)return;prompt_.prompt();prompt_=null;paintInstall()}
+};
+document.addEventListener('click',e=>{
+  const n=e.target.closest('[data-tab]');if(n){sfx('tap');rollover();go(n.dataset.tab);return}
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  if(view.contains(b)&&rollover()){render();return}  // midnight passed: show the new day first
+  ACT[b.dataset.act](b.dataset.id,b);
+});
+panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input'))panel.querySelector('[data-act^=save]')?.click()});
+
+/* ───────── PWA: icons and manifest are generated from the inline SVG ───────── */
+let prompt_=null;
+const standalone=()=>matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;paintInstall()});
+addEventListener('appinstalled',()=>{prompt_=null;paintInstall()});
+function paintInstall(){const el=$('#install');if(!el)return;
+  if(standalone()){el.innerHTML='';return}
+  const secure=location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname);
+  el.innerHTML=`<div class="win" style="margin-bottom:26px"><h3>Install on your phone</h3>${prompt_?'<p class="sub">Runs full screen from your home screen.</p><div class="btns"><button class="btn go" data-act="install">Install app</button></div>'
+    :`<p class="sub" style="margin-top:4px">${secure?'In Chrome, open the ⋮ menu and choose Add to Home screen, then Install.':'Chrome can only install this from an https:// address. Host this file online, then open that link here.'}</p>`}</div>`}
+(async function pwa(){
+  const svgEl=$('#appIcon').cloneNode(true);svgEl.removeAttribute('style');svgEl.removeAttribute('id');
+  const svg='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svgEl));
+  const link=(rel,href,x={})=>document.head.append(Object.assign(document.createElement('link'),{rel,href},x));
+  link('icon',svg,{type:'image/svg+xml'});
+  let icons=[{src:svg,sizes:'any',type:'image/svg+xml',purpose:'any'}];
+  try{
+    const img=new Image();img.src=svg;await img.decode();
+    const png=n=>{const c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(img,0,0,n,n);return c.toDataURL('image/png')};
+    const a=png(192),b=png(512);
+    icons=[{src:a,sizes:'192x192',type:'image/png',purpose:'any'},{src:b,sizes:'512x512',type:'image/png',purpose:'any'},{src:b,sizes:'512x512',type:'image/png',purpose:'maskable'}];
+    link('apple-touch-icon',a);
+  }catch(e){}
+  // A Blob manifest has no usable base URL, so every address must be absolute
+  const start=location.href.split(/[?#]/)[0],scope=new URL('./',start).href;
+  const m={id:start,name:'System: Daily Quest',short_name:'System',description:'A levelling workout tracker built on sustainable daily habits.',
+    start_url:start,scope,display:'standalone',orientation:'portrait',background_color:'#050811',theme_color:'#050811',categories:['health','fitness'],icons};
+  link('manifest',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'})));
+})();
+
+/* ───────── Boot ───────── */
+S=load();rollover();render();
+if(!S.welcomed)alertBox({title:'You have been chosen',ok:'Accept',
+  body:'<p>Clear a short daily quest, rest when you need to, and your level will climb.</p><p>If you have an injury or a health condition, check with a doctor first. You can lower any target in Settings.</p>',
+  then(){S.welcomed=true;save();navigator.storage?.persist?.().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();return}if(rollover())render();tickReset();lockScreen()});
+setInterval(()=>{if(rollover())render();else tickReset()},3e4);
+</script>
+</body>
+</html>
